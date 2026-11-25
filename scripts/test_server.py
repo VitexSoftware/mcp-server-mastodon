@@ -21,6 +21,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv()
+os.environ["MASTODON_READ_ONLY"] = "false"  # register the write tools too
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -54,10 +55,10 @@ print("1. Module import")
 print("=" * 60)
 
 try:
-    from mastodon_mcp_server.server import (
+    from mcp_server_mastodon.server import (
         mcp, get_client, fmt, is_read_only, validate_write, detect_language,
     )
-    ok("mastodon_mcp_server.server imported")
+    ok("mcp_server_mastodon.server imported")
 except Exception as e:
     fail(f"Import failed: {e}")
     sys.exit(1)
@@ -142,34 +143,34 @@ except Exception as e:
     fail(f"fmt() default=str error: {e}")
 
 # is_read_only
-old_val = os.environ.get("READ_ONLY")
+old_val = os.environ.get("MASTODON_READ_ONLY")
 try:
-    os.environ["READ_ONLY"] = "true"
+    os.environ["MASTODON_READ_ONLY"] = "true"
     if is_read_only() is not True:
         fail("READ_ONLY=true should return True")
-    os.environ["READ_ONLY"] = "false"
+    os.environ["MASTODON_READ_ONLY"] = "false"
     if is_read_only() is not False:
         fail("READ_ONLY=false should return False")
-    os.environ["READ_ONLY"] = "1"
+    os.environ["MASTODON_READ_ONLY"] = "1"
     if is_read_only() is not True:
         fail("READ_ONLY=1 should return True")
 finally:
     if old_val is None:
-        if "READ_ONLY" in os.environ:
-            del os.environ["READ_ONLY"]
+        if "MASTODON_READ_ONLY" in os.environ:
+            del os.environ["MASTODON_READ_ONLY"]
     else:
-        os.environ["READ_ONLY"] = old_val
+        os.environ["MASTODON_READ_ONLY"] = old_val
 ok("is_read_only() handles true/false/1")
 
 # validate_write blocks in read-only mode
-os.environ["READ_ONLY"] = "true"
+os.environ["MASTODON_READ_ONLY"] = "true"
 try:
     validate_write()
     fail("validate_write() should raise in read-only mode")
 except ValueError:
     ok("validate_write() raises ValueError in read-only mode")
 finally:
-    os.environ["READ_ONLY"] = "false"
+    os.environ["MASTODON_READ_ONLY"] = "false"
 
 # detect_language
 if detect_language("Ahoj, jak se máš? Toto je test v češtině.") == "cs":
@@ -212,7 +213,7 @@ except Exception as e:
 try:
     import subprocess
     result = subprocess.run(
-        [sys.executable, "-m", "mastodon_mcp_server.server", "--version"],
+        [sys.executable, "-m", "mcp_server_mastodon.server", "--version"],
         capture_output=True, text=True, cwd=PROJECT_ROOT
     )
     if result.returncode != 0:

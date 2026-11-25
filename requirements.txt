@@ -1,4 +1,6 @@
-fastmcp>=2.0.0
+fastmcp>=4.1.4
 Mastodon.py>=2.0.1
+requests>=2.28
+pydantic>=2
 python-dotenv>=1.0.1
 langdetect>=1.0.9

@@ -1,2 +1,3 @@
-debian/mastodon-mcp-server.metainfo.xml usr/share/metainfo/
-mastodon-mcp-server.svg	usr/share/icons/hicolor/scalable/apps/
+debian/cz.vitexsoftware.mastodon-mcp-server.metainfo.xml usr/share/metainfo/
+mastodon-mcp-server.svg usr/share/icons/hicolor/scalable/apps/
+server.json usr/share/mcp-server-mastodon/

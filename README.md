@@ -6,7 +6,7 @@
   <img src="mastodon-mcp-server.svg" alt="mastodon-mcp-server" width="128">
 </p>
 
-# mastodon-mcp-server
+# mcp-server-mastodon
 
 A comprehensive MCP (Model Context Protocol) server for Mastodon integration. Enables AI assistants and other MCP clients to interact with Mastodon instances — read timelines, post statuses, manage accounts, search, and more.
 
@@ -29,20 +29,21 @@ A comprehensive MCP (Model Context Protocol) server for Mastodon integration. En
 ### Debian 13+ / Ubuntu 24+
 
 ```bash
-apt install mastodon-mcp-server
+apt install mcp-server-mastodon
+apt install mcprack-mcp-server-mastodon   # optional: register in mcprack
 ```
 
 ### pip
 
 ```bash
-pip install mastodon-mcp-server
+pip install mcp-server-mastodon
 ```
 
 ### From source
 
 ```bash
-git clone https://github.com/VitexSoftware/mastodon-mcp-server.git
-cd mastodon-mcp-server
+git clone https://github.com/VitexSoftware/mcp-server-mastodon.git
+cd mcp-server-mastodon
 pip install -e .
 ```
 
@@ -54,16 +55,20 @@ Copy `.env.example` to `.env` and fill in your credentials:
 cp .env.example .env
 ```
 
-| Variable                      | Required | Default     | Description                                                                      |
-| ----------------------------- | -------- | ----------- | -------------------------------------------------------------------------------- |
-| `MASTODON_INSTANCE`           | yes      | —           | Mastodon instance URL (e.g. `https://mastodon.social` or just `mastodon.social`) |
-| `MASTODON_ACCESS_TOKEN`       | yes      | —           | OAuth access token                                                               |
-| `READ_ONLY`                   | no       | `true`      | Disable all write operations                                                     |
-| `MASTODON_MCP_TRANSPORT`      | no       | `stdio`     | Transport: `stdio` or `streamable-http`                                          |
-| `MASTODON_MCP_HOST`           | no       | `127.0.0.1` | HTTP transport bind address                                                      |
-| `MASTODON_MCP_PORT`           | no       | `8000`      | HTTP transport port                                                              |
-| `MASTODON_MCP_STATELESS_HTTP` | no       | `false`     | Disable HTTP session state                                                       |
-| `DEBUG`                       | no       | `false`     | Enable verbose logging                                                           |
+| Variable | Required | Secret | Default | Description |
+|---|---|---|---|---|
+| `MASTODON_INSTANCE` | yes | no | — | Mastodon instance: host name or https URL, e.g. https://mastodon.social |
+| `MASTODON_ACCESS_TOKEN` | yes | yes | — | Access token of your account (Preferences > Development > New application) |
+| `MASTODON_READ_ONLY` | no | no | true | Offer only reading tools; set to false to allow posting and other changes |
+| `READ_ONLY` | no | no | — | Deprecated name of MASTODON_READ_ONLY, used only when that one is not set |
+| `MASTODON_MEDIA_ROOT` | no | no | — | Absolute path of the directory media_post may upload from; unset disables uploads |
+| `MASTODON_MCP_TRANSPORT` | no | no | stdio | MCP transport |
+| `MASTODON_MCP_HOST` | no | no | 127.0.0.1 | Bind address of the HTTP transport |
+| `MASTODON_MCP_PORT` | no | no | 8000 | Port of the HTTP transport |
+| `MASTODON_MCP_STATELESS_HTTP` | no | no | false | Disable HTTP session state |
+| `DEBUG` | no | no | false | Verbose logging to stderr |
+
+The instance must be a public https host. In read-only mode (the default) write tools are not registered at all.
 
 ### Getting an Access Token
 
@@ -76,7 +81,7 @@ cp .env.example .env
 ### Claude Code (CLI)
 
 ```bash
-claude mcp add --scope user mastodon /usr/bin/mastodon-mcp \
+claude mcp add --scope user mastodon /usr/bin/mcp-server-mastodon \
   -e MASTODON_INSTANCE=mastodon.social \
   -e MASTODON_ACCESS_TOKEN=your-token-here
 ```
@@ -89,7 +94,7 @@ claude mcp add --scope user mastodon /usr/bin/mastodon-mcp \
 {
   "mcpServers": {
     "mastodon": {
-      "command": "mastodon-mcp",
+      "command": "mcp-server-mastodon",
       "env": {
         "MASTODON_INSTANCE": "https://mastodon.social",
         "MASTODON_ACCESS_TOKEN": "your-token-here"
@@ -107,7 +112,7 @@ claude mcp add --scope user mastodon /usr/bin/mastodon-mcp \
 {
   "mcpServers": {
     "mastodon": {
-      "command": "/usr/bin/mastodon-mcp",
+      "command": "/usr/bin/mcp-server-mastodon",
       "args": [],
       "env": {
         "MASTODON_INSTANCE": "https://mastodon.social",
@@ -127,7 +132,7 @@ claude mcp add --scope user mastodon /usr/bin/mastodon-mcp \
   "servers": {
     "MastodonMCP": {
       "type": "stdio",
-      "command": "/usr/bin/mastodon-mcp",
+      "command": "/usr/bin/mcp-server-mastodon",
       "args": [],
       "env": {
         "MASTODON_INSTANCE": "https://mastodon.social",
@@ -141,13 +146,13 @@ claude mcp add --scope user mastodon /usr/bin/mastodon-mcp \
 ### HTTP transport (any MCP client)
 
 ```bash
-MASTODON_MCP_TRANSPORT=streamable-http mastodon-mcp
+MASTODON_MCP_TRANSPORT=streamable-http mcp-server-mastodon
 ```
 
 ## Usage
 
 ```text
-usage: mastodon-mcp [-h] [--version]
+usage: mcp-server-mastodon [-h] [--version]
 
 Model Context Protocol server for Mastodon integration.
 
@@ -162,7 +167,9 @@ Environment variables:
   MASTODON_MCP_HOST          HTTP bind address (default: 127.0.0.1)
   MASTODON_MCP_PORT          HTTP port (default: 8000)
   MASTODON_MCP_STATELESS_HTTP  Disable HTTP session state (default: false)
-  READ_ONLY                  Restrict to read-only operations (default: true)
+  MASTODON_READ_ONLY         Register only read-only tools (default: true)
+  READ_ONLY                  Deprecated name of MASTODON_READ_ONLY
+  MASTODON_MEDIA_ROOT        Directory media_post may upload from (unset: disabled)
   DEBUG                      Enable verbose logging (default: false)
 ```
 
@@ -266,6 +273,16 @@ Environment variables:
 | ------------ | ----------------------------------- |
 | `media_post` | Upload image/video/audio attachment |
 
+## Tool annotation classes
+
+| Class | Meaning | Tools |
+|---|---|---|
+| READ_ONLY | reads only | `instance_info`, `account_verify`, `account_get`, `account_search`, `account_statuses`, `account_followers`, `account_following`, `account_relationships`, `timeline_home`, `timeline_local`, `timeline_public`, `timeline_hashtag`, `status_get`, `status_context`, `status_favourited_by`, `status_reblogged_by`, `notifications_get`, `search`, `trending_tags`, `trending_statuses`, `trending_links`, `favourites`, `bookmarks`, `lists_get`, `list_accounts`, `follow_requests`, `mutes`, `blocks`, `directory` |
+| ASSIGN | non-destructive, idempotent | `account_follow`, `account_mute`, `status_favourite`, `status_bookmark`, `list_accounts_add`, `follow_request_authorize` |
+| CREATE | non-destructive, not idempotent | `list_create` |
+| MUTATE | destructive, idempotent | `account_unfollow`, `account_unmute`, `account_block`, `account_unblock`, `account_update`, `status_delete`, `status_unfavourite`, `status_reblog`, `status_unreblog`, `status_unbookmark`, `notification_dismiss`, `notifications_clear`, `list_delete`, `list_accounts_delete`, `follow_request_reject` |
+| EXTERNAL | destructive, not idempotent; confirm with the user | `status_post`, `poll_vote`, `media_post` |
+
 ## Future Tools (Mastodon.py ≥ 2.x / Mastodon server ≥ 3.5)
 
 The following tools are implemented but commented out in `server.py`. Uncomment them when your distribution ships `python3-mastodon >= 2.0.1` (already available on Debian 13/trixie):
@@ -285,6 +302,8 @@ The following tools are implemented but commented out in `server.py`. Uncomment 
 ## Testing
 
 ```bash
+pytest
+
 # Offline (tool registration + helper functions + version check)
 python3 scripts/test_server.py
 
@@ -296,13 +315,13 @@ python3 scripts/test_server.py
 
 ### Live capability scenario
 
-`tests/live_capability_scenario.py` exercises every registered read-only tool against a real Mastodon instance and verifies that write tools refuse with a clear error when `READ_ONLY=true` (the default).
+`tests/live_capability_scenario.py` exercises every registered read-only tool against a real Mastodon instance and verifies that write tools refuse with a clear error when `MASTODON_READ_ONLY=true` (the default).
 
 ```bash
 # Env-based (recommended)
 MASTODON_INSTANCE=https://f.cz \
 MASTODON_ACCESS_TOKEN=your-token \
-READ_ONLY=true \
+MASTODON_READ_ONLY=true \
   python3 tests/live_capability_scenario.py --json-out /tmp/mastodon-live.json
 
 # Or pass credentials as flags
@@ -317,13 +336,13 @@ What it checks:
 - MCP tool catalog registration (callable present for every tool)
 - Annotation vs `validate_write()` consistency (`readOnlyHint=False` tools must guard writes)
 - Every read-only tool against the live API (instance, account, timelines, statuses, search, trending, lists, mutes/blocks, directory, …)
-- Every write tool under `READ_ONLY=true` (must raise / refuse; never mutate)
+- Every write tool under `MASTODON_READ_ONLY=true` (must raise / refuse; never mutate)
 
 Exit code is `0` only when every non-skipped check passes. Use `--json-out` for a machine-readable report. `--allow-writes` skips the write guards (does not exercise mutating calls).
 
 ## Architecture
 
-The server is built on [FastMCP](https://gofastmcp.com/) (`python3-fastmcp`) and [Mastodon.py](https://github.com/halcy/Mastodon.py). Tools are registered with MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Write tools call `validate_write()`, which refuses when `READ_ONLY` is enabled (default: `true`).
+The server is built on [FastMCP](https://gofastmcp.com/) (`python3-fastmcp`) and [Mastodon.py](https://github.com/halcy/Mastodon.py). Tools are registered with MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Write tools call `validate_write()`, which refuses when `MASTODON_READ_ONLY` is enabled (default: `true`).
 
 ## Citation
 

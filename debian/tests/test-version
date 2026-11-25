@@ -1,3 +1,3 @@
 #!/bin/sh
 set -e
-mastodon-mcp --version | grep -qE "mastodon-mcp [0-9]+\.[0-9]+\.[0-9]+"
+mcp-server-mastodon --version | grep -qE "mcp-server-mastodon [0-9]+\.[0-9]+\.[0-9]+"

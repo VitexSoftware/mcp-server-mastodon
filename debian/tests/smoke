@@ -4,4 +4,4 @@
 # prompts it serves. A broken runtime dependency (e.g. python3-fastmcp)
 # makes the server crash on import and fails this probe (non-zero exit).
 set -e
-mcprack server probe /usr/bin/mcp-server-mastodon
+mcprack server probe /usr/bin/mcp-server-mastodon --set-env MASTODON_READ_ONLY=true

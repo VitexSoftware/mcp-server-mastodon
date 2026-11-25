@@ -1,0 +1,1751 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.vitexsoftware/mcp-server-mastodon",
+  "title": "Mastodon MCP Server",
+  "description": "Read and post on Mastodon from an AI assistant.",
+  "version": "1.1.0",
+  "websiteUrl": "https://github.com/VitexSoftware/mcp-server-mastodon",
+  "repository": {
+    "url": "https://github.com/VitexSoftware/mcp-server-mastodon",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "mcp-server-mastodon",
+      "version": "1.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "MASTODON_INSTANCE",
+          "description": "Mastodon instance: host name or https URL, e.g. https://mastodon.social",
+          "isRequired": true,
+          "placeholder": "https://mastodon.social"
+        },
+        {
+          "name": "MASTODON_ACCESS_TOKEN",
+          "description": "Access token of your account (Preferences > Development > New application)",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "MASTODON_READ_ONLY",
+          "description": "Offer only reading tools; set to false to allow posting and other changes",
+          "isSecret": false,
+          "default": "true",
+          "choices": [
+            "true",
+            "false"
+          ]
+        },
+        {
+          "name": "READ_ONLY",
+          "description": "Deprecated name of MASTODON_READ_ONLY, used only when that one is not set",
+          "isSecret": false
+        },
+        {
+          "name": "MASTODON_MEDIA_ROOT",
+          "description": "Absolute path of the directory media_post may upload from; unset disables uploads",
+          "isSecret": false
+        },
+        {
+          "name": "MASTODON_MCP_TRANSPORT",
+          "description": "MCP transport",
+          "default": "stdio",
+          "choices": [
+            "stdio",
+            "streamable-http"
+          ]
+        },
+        {
+          "name": "MASTODON_MCP_HOST",
+          "description": "Bind address of the HTTP transport",
+          "default": "127.0.0.1"
+        },
+        {
+          "name": "MASTODON_MCP_PORT",
+          "description": "Port of the HTTP transport",
+          "default": "8000"
+        },
+        {
+          "name": "MASTODON_MCP_STATELESS_HTTP",
+          "description": "Disable HTTP session state",
+          "default": "false",
+          "choices": [
+            "true",
+            "false"
+          ]
+        },
+        {
+          "name": "DEBUG",
+          "description": "Verbose logging to stderr",
+          "default": "false",
+          "choices": [
+            "true",
+            "false"
+          ]
+        }
+      ]
+    }
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "cz.vitexsoftware.mcp": {
+        "uuid": "a776dc7f-bc8f-4c22-b2a7-4de53a4a20b3",
+        "author": {
+          "name": "Vítězslav Dvořák",
+          "url": "https://github.com/VitexSoftware"
+        },
+        "category": "social",
+        "tags": [
+          "mastodon",
+          "fediverse"
+        ],
+        "longDescription": [
+          "Timelines, statuses, accounts, notifications, search, trends, lists and polls of a Mastodon account. Read-only unless MASTODON_READ_ONLY is false."
+        ],
+        "tools": [
+          {
+            "name": "instance_info",
+            "description": "Get information about the connected Mastodon instance.",
+            "title": "Instance Info",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {},
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "account_verify",
+            "description": "Get the authenticated account's own profile.",
+            "title": "Account Verify",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {},
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "account_get",
+            "description": "Get a Mastodon account by its numeric ID.",
+            "title": "Account Get",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "account_id": {
+                  "description": "Numeric account ID.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "account_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "account_search",
+            "description": "Search for accounts by username or display name.",
+            "title": "Account Search",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "query": {
+                  "description": "Search string (username or display name).",
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "limit": {
+                  "default": 10,
+                  "description": "Maximum number of results (default 10, max 80).",
+                  "maximum": 80,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resolve": {
+                  "default": false,
+                  "description": "Whether to resolve non-local accounts (default False).",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "query"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "account_statuses",
+            "description": "Get statuses posted by a specific account.",
+            "title": "Account Statuses",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "account_id": {
+                  "description": "Numeric account ID.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                },
+                "limit": {
+                  "default": 20,
+                  "description": "Maximum number of results (default 20, max 40).",
+                  "maximum": 40,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "only_media": {
+                  "default": false,
+                  "description": "Only return statuses with media (default False).",
+                  "type": "boolean"
+                },
+                "exclude_replies": {
+                  "default": false,
+                  "description": "Exclude replies (default False).",
+                  "type": "boolean"
+                },
+                "exclude_reblogs": {
+                  "default": false,
+                  "description": "Exclude reblogs (default False).",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "account_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "account_followers",
+            "description": "Get followers of an account.",
+            "title": "Account Followers",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "account_id": {
+                  "description": "Numeric account ID.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                },
+                "limit": {
+                  "default": 40,
+                  "description": "Maximum number of results (default 40, max 80).",
+                  "maximum": 80,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "account_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "account_following",
+            "description": "Get accounts that a given account follows.",
+            "title": "Account Following",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "account_id": {
+                  "description": "Numeric account ID.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                },
+                "limit": {
+                  "default": 40,
+                  "description": "Maximum number of results (default 40, max 80).",
+                  "maximum": 80,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "account_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "account_follow",
+            "description": "Follow an account.",
+            "title": "Account Follow",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "account_id": {
+                  "description": "Numeric account ID to follow.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "account_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "account_unfollow",
+            "description": "Unfollow an account.",
+            "title": "Account Unfollow",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "account_id": {
+                  "description": "Numeric account ID to unfollow.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "account_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "account_mute",
+            "description": "Mute an account.",
+            "title": "Account Mute",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "account_id": {
+                  "description": "Numeric account ID to mute.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "account_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "account_unmute",
+            "description": "Unmute an account.",
+            "title": "Account Unmute",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "account_id": {
+                  "description": "Numeric account ID to unmute.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "account_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "account_block",
+            "description": "Block an account. Ask the user for confirmation first.",
+            "title": "Account Block",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "account_id": {
+                  "description": "Numeric account ID to block.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "account_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "account_unblock",
+            "description": "Unblock an account.",
+            "title": "Account Unblock",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "account_id": {
+                  "description": "Numeric account ID to unblock.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "account_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "account_relationships",
+            "description": "Get the authenticated user's relationship to one or more accounts.",
+            "title": "Account Relationships",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "account_ids": {
+                  "description": "List of numeric account IDs.",
+                  "items": {
+                    "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                    "type": "string"
+                  },
+                  "maxItems": 100,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "account_ids"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "account_update",
+            "description": "Update the authenticated account's profile. Ask the user for confirmation first.",
+            "title": "Account Update",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "display_name": {
+                  "anyOf": [
+                    {
+                      "maxLength": 10000,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "New display name."
+                },
+                "note": {
+                  "anyOf": [
+                    {
+                      "maxLength": 10000,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "New bio/note (profile description)."
+                },
+                "bot": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Mark account as a bot (True/False)."
+                },
+                "locked": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Require approval for follow requests (True/False)."
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "timeline_home",
+            "description": "Get the authenticated user's home timeline.",
+            "title": "Timeline Home",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "limit": {
+                  "default": 20,
+                  "description": "Maximum number of statuses (default 20, max 40).",
+                  "maximum": 40,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "timeline_local",
+            "description": "Get the local (instance) public timeline.",
+            "title": "Timeline Local",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "limit": {
+                  "default": 20,
+                  "description": "Maximum number of statuses (default 20, max 40).",
+                  "maximum": 40,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "timeline_public",
+            "description": "Get the federated public timeline.",
+            "title": "Timeline Public",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "limit": {
+                  "default": 20,
+                  "description": "Maximum number of statuses (default 20, max 40).",
+                  "maximum": 40,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "remote": {
+                  "default": false,
+                  "description": "Only show remote statuses (default False).",
+                  "type": "boolean"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "timeline_hashtag",
+            "description": "Get statuses with a specific hashtag.",
+            "title": "Timeline Hashtag",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "hashtag": {
+                  "description": "Hashtag to search (without the # prefix).",
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "limit": {
+                  "default": 20,
+                  "description": "Maximum number of statuses (default 20, max 40).",
+                  "maximum": 40,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "local": {
+                  "default": false,
+                  "description": "Only show statuses from the local instance (default False).",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "hashtag"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "status_get",
+            "description": "Get a single status by ID.",
+            "title": "Status Get",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "status_id": {
+                  "description": "Numeric status ID.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "status_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "status_context",
+            "description": "Get ancestors and descendants of a status (thread context).",
+            "title": "Status Context",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "status_id": {
+                  "description": "Numeric status ID.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "status_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "status_post",
+            "description": "Post a new status (toot). Ask the user for confirmation first.",
+            "title": "Status Post",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "status": {
+                  "anyOf": [
+                    {
+                      "maxLength": 100000,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Text content of the status (preferred argument name)."
+                },
+                "content": {
+                  "anyOf": [
+                    {
+                      "maxLength": 100000,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Backward-compatible alias for status text."
+                },
+                "visibility": {
+                  "default": "public",
+                  "description": "'public', 'unlisted', 'private', or 'direct' (default 'public').",
+                  "enum": [
+                    "public",
+                    "unlisted",
+                    "private",
+                    "direct"
+                  ],
+                  "type": "string"
+                },
+                "spoiler_text": {
+                  "anyOf": [
+                    {
+                      "maxLength": 10000,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Content warning / spoiler text shown before the status."
+                },
+                "in_reply_to_id": {
+                  "anyOf": [
+                    {
+                      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Numeric ID of the status to reply to."
+                },
+                "sensitive": {
+                  "default": false,
+                  "description": "Mark media as sensitive (default False).",
+                  "type": "boolean"
+                },
+                "language": {
+                  "anyOf": [
+                    {
+                      "maxLength": 10000,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "ISO 639-1 language code (e.g. 'en', 'cs'). If omitted, the language is auto-detected from 'status'/'content'."
+                },
+                "media_ids": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "List of media attachment IDs to attach."
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "status_delete",
+            "description": "Delete a status posted by the authenticated account. Ask the user for confirmation first.",
+            "title": "Status Delete",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "status_id": {
+                  "description": "Numeric ID of the status to delete.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "status_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "status_favourite",
+            "description": "Favourite (like) a status.",
+            "title": "Status Favourite",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "status_id": {
+                  "description": "Numeric status ID.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "status_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "status_unfavourite",
+            "description": "Remove a favourite from a status.",
+            "title": "Status Unfavourite",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "status_id": {
+                  "description": "Numeric status ID.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "status_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "status_reblog",
+            "description": "Reblog (boost) a status. Ask the user for confirmation first.",
+            "title": "Status Reblog",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "status_id": {
+                  "description": "Numeric status ID.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                },
+                "visibility": {
+                  "default": "public",
+                  "description": "Visibility of the reblog: 'public', 'unlisted', or 'private'.",
+                  "enum": [
+                    "public",
+                    "unlisted",
+                    "private"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "status_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "status_unreblog",
+            "description": "Remove a reblog (unboost) of a status.",
+            "title": "Status Unreblog",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "status_id": {
+                  "description": "Numeric status ID.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "status_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "status_bookmark",
+            "description": "Bookmark a status.",
+            "title": "Status Bookmark",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "status_id": {
+                  "description": "Numeric status ID.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "status_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "status_unbookmark",
+            "description": "Remove a bookmark from a status.",
+            "title": "Status Unbookmark",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "status_id": {
+                  "description": "Numeric status ID.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "status_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "status_favourited_by",
+            "description": "Get accounts that favourited a status.",
+            "title": "Status Favourited By",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "status_id": {
+                  "description": "Numeric status ID.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "status_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "status_reblogged_by",
+            "description": "Get accounts that reblogged a status.",
+            "title": "Status Reblogged By",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "status_id": {
+                  "description": "Numeric status ID.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "status_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "notifications_get",
+            "description": "Get notifications for the authenticated account.",
+            "title": "Notifications Get",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "limit": {
+                  "default": 20,
+                  "description": "Maximum number of notifications (default 20, max 30).",
+                  "maximum": 30,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "exclude_types": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Types to exclude: 'follow', 'favourite', 'reblog', 'mention', 'poll', 'follow_request', 'update', 'status'."
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "notification_dismiss",
+            "description": "Dismiss (clear) a single notification.",
+            "title": "Notification Dismiss",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "notification_id": {
+                  "description": "Numeric notification ID.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "notification_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "notifications_clear",
+            "description": "Dismiss all notifications for the authenticated account. Ask the user for confirmation first.",
+            "title": "Notifications Clear",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {},
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "search",
+            "description": "Search Mastodon for accounts, statuses, and hashtags.",
+            "title": "Search Mastodon",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "query": {
+                  "description": "Search string.",
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "resolve": {
+                  "default": false,
+                  "description": "Resolve non-local accounts/statuses (default False).",
+                  "type": "boolean"
+                },
+                "limit": {
+                  "default": 20,
+                  "description": "Maximum results per category (default 20).",
+                  "maximum": 80,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "search_type": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "accounts",
+                        "statuses",
+                        "hashtags"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Restrict to 'accounts', 'statuses', or 'hashtags'. None returns all types."
+                }
+              },
+              "required": [
+                "query"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "trending_tags",
+            "description": "Get trending hashtags on the instance.",
+            "title": "Trending Tags",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "limit": {
+                  "default": 10,
+                  "description": "Maximum number of tags (default 10).",
+                  "maximum": 80,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "trending_statuses",
+            "description": "Get trending statuses on the instance.",
+            "title": "Trending Statuses",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "limit": {
+                  "default": 20,
+                  "description": "Maximum number of statuses (default 20).",
+                  "maximum": 80,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "trending_links",
+            "description": "Get trending links (articles) on the instance.",
+            "title": "Trending Links",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "limit": {
+                  "default": 10,
+                  "description": "Maximum number of links (default 10).",
+                  "maximum": 80,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "favourites",
+            "description": "Get statuses favourited by the authenticated account.",
+            "title": "List Favourites",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "limit": {
+                  "default": 20,
+                  "description": "Maximum number of results (default 20, max 40).",
+                  "maximum": 40,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "bookmarks",
+            "description": "Get statuses bookmarked by the authenticated account.",
+            "title": "List Bookmarks",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "limit": {
+                  "default": 20,
+                  "description": "Maximum number of results (default 20, max 40).",
+                  "maximum": 40,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "lists_get",
+            "description": "Get all lists created by the authenticated account.",
+            "title": "Get Lists",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {},
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "list_accounts",
+            "description": "Get accounts in a specific list.",
+            "title": "List Accounts",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "list_id": {
+                  "description": "Numeric list ID.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                },
+                "limit": {
+                  "default": 40,
+                  "description": "Maximum number of accounts (default 40).",
+                  "maximum": 80,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "list_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "list_create",
+            "description": "Create a new list.",
+            "title": "List Create",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "title": {
+                  "description": "Title of the list.",
+                  "maxLength": 10000,
+                  "type": "string"
+                },
+                "replies_policy": {
+                  "default": "list",
+                  "description": "'followed', 'list', or 'none' (default 'list').",
+                  "enum": [
+                    "followed",
+                    "list",
+                    "none"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "list_delete",
+            "description": "Delete a list. Ask the user for confirmation first.",
+            "title": "List Delete",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "list_id": {
+                  "description": "Numeric list ID.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "list_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "list_accounts_add",
+            "description": "Add accounts to a list.",
+            "title": "List Accounts Add",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "list_id": {
+                  "description": "Numeric list ID.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                },
+                "account_ids": {
+                  "description": "List of numeric account IDs to add.",
+                  "items": {
+                    "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                    "type": "string"
+                  },
+                  "maxItems": 100,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "list_id",
+                "account_ids"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "list_accounts_delete",
+            "description": "Remove accounts from a list.",
+            "title": "List Accounts Delete",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "list_id": {
+                  "description": "Numeric list ID.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                },
+                "account_ids": {
+                  "description": "List of numeric account IDs to remove.",
+                  "items": {
+                    "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                    "type": "string"
+                  },
+                  "maxItems": 100,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "list_id",
+                "account_ids"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "poll_vote",
+            "description": "Vote in a poll. Ask the user for confirmation first.",
+            "title": "Poll Vote",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "poll_id": {
+                  "description": "Numeric poll ID.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                },
+                "choices": {
+                  "description": "List of choice indices (0-based) to vote for.",
+                  "items": {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "maxItems": 100,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "poll_id",
+                "choices"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "follow_requests",
+            "description": "Get pending follow requests for the authenticated account.",
+            "title": "Follow Requests",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "limit": {
+                  "default": 40,
+                  "description": "Maximum number of results (default 40).",
+                  "maximum": 80,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "follow_request_authorize",
+            "description": "Approve a follow request.",
+            "title": "Follow Request Authorize",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "account_id": {
+                  "description": "Numeric account ID of the requester.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "account_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "follow_request_reject",
+            "description": "Reject a follow request. Ask the user for confirmation first.",
+            "title": "Follow Request Reject",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "account_id": {
+                  "description": "Numeric account ID of the requester.",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "account_id"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "mutes",
+            "description": "Get accounts muted by the authenticated account.",
+            "title": "List Muted Accounts",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "limit": {
+                  "default": 40,
+                  "description": "Maximum number of results (default 40).",
+                  "maximum": 80,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "blocks",
+            "description": "Get accounts blocked by the authenticated account.",
+            "title": "List Blocked Accounts",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "limit": {
+                  "default": 40,
+                  "description": "Maximum number of results (default 40).",
+                  "maximum": 80,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "media_post",
+            "description": "Upload a media file (image, video, audio) to Mastodon. Ask the user for confirmation first.",
+            "title": "Media Post",
+            "annotations": {
+              "destructiveHint": true,
+              "idempotentHint": false,
+              "openWorldHint": true,
+              "readOnlyHint": false
+            },
+            "inputSchema": {
+              "properties": {
+                "file_path": {
+                  "description": "Path to the media file, inside MASTODON_MEDIA_ROOT (absolute, or relative to it).",
+                  "maxLength": 10000,
+                  "type": "string"
+                },
+                "description": {
+                  "anyOf": [
+                    {
+                      "maxLength": 10000,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Alt text / accessibility description for the media."
+                }
+              },
+              "required": [
+                "file_path"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "directory",
+            "description": "Browse the profile directory of the instance.",
+            "title": "Profile Directory",
+            "annotations": {
+              "destructiveHint": false,
+              "idempotentHint": true,
+              "openWorldHint": true,
+              "readOnlyHint": true
+            },
+            "inputSchema": {
+              "properties": {
+                "limit": {
+                  "default": 20,
+                  "description": "Maximum number of accounts (default 20, max 80).",
+                  "maximum": 80,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "order": {
+                  "default": "active",
+                  "description": "'active' (recently active) or 'new' (recently joined).",
+                  "enum": [
+                    "active",
+                    "new"
+                  ],
+                  "type": "string"
+                },
+                "local": {
+                  "default": false,
+                  "description": "Only show local accounts (default False).",
+                  "type": "boolean"
+                }
+              },
+              "type": "object",
+              "additionalProperties": false
+            }
+          }
+        ]
+      }
+    }
+  }
+}

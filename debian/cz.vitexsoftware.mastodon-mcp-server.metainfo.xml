@@ -27,16 +27,27 @@
       <li>Support for both STDIO and HTTP transports</li>
     </ul>
   </description>
-  <url type="homepage">https://github.com/VitexSoftware/mastodon-mcp-server</url>
-  <url type="bugtracker">https://github.com/VitexSoftware/mastodon-mcp-server/issues</url>
-  <url type="vcs-browser">https://github.com/VitexSoftware/mastodon-mcp-server</url>
+  <url type="homepage">https://github.com/VitexSoftware/mcp-server-mastodon</url>
+  <url type="bugtracker">https://github.com/VitexSoftware/mcp-server-mastodon/issues</url>
+  <url type="vcs-browser">https://github.com/VitexSoftware/mcp-server-mastodon</url>
   <developer id="cz.vitexsoftware">
     <name>Vítězslav Dvořák</name>
   </developer>
   <provides>
+    <binary>mcp-server-mastodon</binary>
     <binary>mastodon-mcp</binary>
   </provides>
   <releases>
+    <release version="1.1.0" date="2026-11-25">
+      <description>
+        <p>Declare the server parameters and tools in server.json, do not register write tools in read-only mode, restrict media uploads and the instance address.</p>
+      </description>
+    </release>
+    <release version="1.0.6" date="2026-09-21">
+      <description>
+        <p>Rename the package to mcp-server-mastodon.</p>
+      </description>
+    </release>
     <release version="1.0.5" date="2026-09-10">
       <description>
         <p>Switch back to the fastmcp SDK (matching every other VitexSoftware MCP server), fixing tools/list responses being rejected by fastmcp-based aggregators such as mcprack.</p>

@@ -1,12 +1,12 @@
-.TH MASTODON\-MCP 1 "2026-04-30" "mastodon-mcp-server 1.0.1" "User Commands"
+.TH MCP\-SERVER\-MASTODON 1 "2026-11-25" "mcp-server-mastodon 1.1.0" "User Commands"
 .SH NAME
-mastodon\-mcp \- Model Context Protocol server for Mastodon integration
+mcp\-server\-mastodon \- Model Context Protocol server for Mastodon integration
 .SH SYNOPSIS
-.B mastodon\-mcp
+.B mcp\-server\-mastodon
 [\fB\-\-version\fR]
 [\fB\-\-help\fR]
 .SH DESCRIPTION
-.B mastodon\-mcp
+.B mcp\-server\-mastodon
 is a Model Context Protocol (MCP) server that provides AI assistants and
 other MCP-compatible clients with access to Mastodon social network
 functionality via the Mastodon.py library.
@@ -44,12 +44,15 @@ TCP port for the HTTP transport (default: \fI8000\fR).
 Set to \fBtrue\fR, \fB1\fR, or \fByes\fR to disable HTTP session state
 (default: \fIfalse\fR).
 .TP
-.B READ_ONLY
-Set to \fBtrue\fR, \fB1\fR, or \fByes\fR to restrict the server to
-read-only Mastodon operations (default: \fIfalse\fR).
+.B MASTODON_READ_ONLY
+Register only read-only tools (default: \fItrue\fR). Set to \fBfalse\fR to
+enable writing. \fBREAD_ONLY\fR is the deprecated name.
+.TP
+.B MASTODON_MEDIA_ROOT
+Directory media files may be uploaded from; uploads are disabled when unset.
 .TP
 .B DEBUG
-Set to any non-empty value to enable verbose logging (default: disabled).
+Set to \fBtrue\fR to enable verbose logging (default: disabled).
 .SH EXAMPLES
 Run as a stdio MCP server (typical usage with an AI client):
 .PP
@@ -57,7 +60,7 @@ Run as a stdio MCP server (typical usage with an AI client):
 .nf
 MASTODON_INSTANCE=https://mastodon.social \\
 MASTODON_ACCESS_TOKEN=<token> \\
-mastodon\-mcp
+mcp\-server\-mastodon
 .fi
 .RE
 .PP
@@ -69,15 +72,11 @@ MASTODON_MCP_TRANSPORT=streamable\-http \\
 MASTODON_MCP_PORT=8080 \\
 MASTODON_INSTANCE=https://mastodon.social \\
 MASTODON_ACCESS_TOKEN=<token> \\
-mastodon\-mcp
+mcp\-server\-mastodon
 .fi
 .RE
-.SH FILES
-.TP
-.I /etc/mastodon\-mcp\-server/.env
-Optional dotenv file loaded at startup (not installed by default).
 .SH SEE ALSO
-.UR https://github.com/VitexSoftware/mastodon-mcp-server
+.UR https://github.com/VitexSoftware/mcp-server-mastodon
 Project homepage
 .UE
 .SH AUTHOR

@@ -1,6 +1,6 @@
 [project]
-name = "mastodon-mcp-server"
-version = "1.0.5"
+name = "mcp-server-mastodon"
+version = "1.1.0"
 description = "A comprehensive MCP server for Mastodon integration"
 readme = "README.md"
 license = {text = "MIT"}
@@ -22,34 +22,35 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
-    "fastmcp>=2.0.0",
+    "fastmcp>=4.1.4",
     "Mastodon.py>=2.0.1",
+    "requests>=2.28",
+    "pydantic>=2",
     "python-dotenv>=1.0.1",
     "langdetect>=1.0.9",
 ]
 requires-python = ">=3.10"
 
 [project.urls]
-Homepage = "https://github.com/VitexSoftware/mastodon-mcp-server"
-Repository = "https://github.com/VitexSoftware/mastodon-mcp-server"
-Issues = "https://github.com/VitexSoftware/mastodon-mcp-server/issues"
-Documentation = "https://github.com/VitexSoftware/mastodon-mcp-server#readme"
+Homepage = "https://github.com/VitexSoftware/mcp-server-mastodon"
+Repository = "https://github.com/VitexSoftware/mcp-server-mastodon"
+Issues = "https://github.com/VitexSoftware/mcp-server-mastodon/issues"
+Documentation = "https://github.com/VitexSoftware/mcp-server-mastodon#readme"
 
 [project.scripts]
-mastodon-mcp = "mastodon_mcp_server.server:main"
+mcp-server-mastodon = "mcp_server_mastodon.__main__:main"
+mastodon-mcp = "mcp_server_mastodon.__main__:main"
 
 [build-system]
 requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["mastodon_mcp_server"]
-
-[tool.setuptools.package-data]
-mastodon_mcp_server = ["*.py"]
+packages = ["mcp_server_mastodon", "mastodon_mcp_server"]
 
 [tool.pytest.ini_options]
-testpaths = ["scripts"]
+testpaths = ["tests"]
+pythonpath = ["."]
 filterwarnings = [
     "ignore::pytest.PytestReturnNotNoneWarning",
 ]

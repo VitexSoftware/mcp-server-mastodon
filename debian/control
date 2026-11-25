@@ -20,9 +20,12 @@ Architecture: all
 Depends:
  ${misc:Depends},
  ${python3:Depends},
- python3-fastmcp (>= 2.0.0),
+ python3-fastmcp (>= 4.1.4),
  python3-mastodon (>= 2.0.1),
  python3-dotenv (>= 1.0.1),
+ python3-mcp,
+ python3-pydantic,
+ python3-requests,
  python3-langdetect,
 Provides: mastodon-mcp-server
 Replaces: mastodon-mcp-server (<< 1.0.6~)
@@ -53,5 +56,5 @@ Depends:
  mcp-server-mastodon (= ${binary:Version}),
 Description: Registers Mastodon MCP server into mcprack catalog
  Companion package for mcp-server-mastodon. Installing it registers
- the mastodon-mcp binary as an available MCP server in the local
+ the mcp-server-mastodon binary as an available MCP server in the local
  mcprack instance; removing it unregisters it again.

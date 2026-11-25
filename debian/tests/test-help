@@ -1,3 +1,3 @@
 #!/bin/sh
 set -e
-mastodon-mcp --help | grep -q "MASTODON_INSTANCE"
+mcp-server-mastodon --help | grep -q "MASTODON_INSTANCE"

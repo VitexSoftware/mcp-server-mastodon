@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+export PYTHONPATH=/usr/lib/mcprack
+python3 -m mcprack.manifest validate /usr/share/mcp-server-mastodon/server.json
+python3 -m mcprack.manifest sync --check --env MASTODON_READ_ONLY=false \
+  /usr/share/mcp-server-mastodon/server.json -- /usr/bin/mcp-server-mastodon
+python3 -m pytest -p no:cacheprovider tests

@@ -3,12 +3,12 @@
 
 Exercises every MCP tool against a real Mastodon instance and reports whether
 each capability returns usable data (or correctly refuses writes under
-READ_ONLY).
+MASTODON_READ_ONLY).
 
 Usage:
   MASTODON_INSTANCE=https://f.cz \\
   MASTODON_ACCESS_TOKEN=... \\
-  READ_ONLY=true \\
+  MASTODON_READ_ONLY=true \\
     python tests/live_capability_scenario.py --json-out /tmp/mastodon-live.json
 
   python tests/live_capability_scenario.py \\
@@ -248,10 +248,10 @@ def run_scenario(
 ) -> ScenarioReport:
     os.environ["MASTODON_INSTANCE"] = instance
     os.environ["MASTODON_ACCESS_TOKEN"] = access_token
-    os.environ["READ_ONLY"] = "true" if read_only else "false"
+    os.environ["MASTODON_READ_ONLY"] = "true" if read_only else "false"
 
     import importlib
-    import mastodon_mcp_server.server as server
+    import mcp_server_mastodon.server as server
 
     # Reset cached client so env takes effect even on re-runs
     server._client = None
@@ -505,7 +505,7 @@ def run_scenario(
             )
         )
 
-    # ---- READ_ONLY guard on mutating tools ----
+    # ---- MASTODON_READ_ONLY guard on mutating tools ----
     if read_only:
         sample_writes: List[Tuple[str, Callable[[], Any]]] = [
             ("status_post", lambda: server.status_post(status="MCP live capability probe — should be blocked")),
@@ -537,21 +537,14 @@ def run_scenario(
         for name, fn in sample_writes:
             _assert_write_blocked(report, name, fn)
 
-        # Ensure every RW tool was guard-sampled
-        guarded = {r.name.replace("readonly_guard:", "") for r in report.results if r.kind == "guard"}
-        for t in tools:
-            if _tool_is_readonly(t):
-                continue
-            report.add(
-                CheckResult(
-                    name=f"catalog:{t.name}",
-                    kind="meta",
-                    ok=t.name in guarded,
-                    detail="write tool registered and guard-sampled"
-                    if t.name in guarded
-                    else "write tool registered but NOT guard-sampled",
-                )
+        report.add(
+            CheckResult(
+                name="catalog:read_only",
+                kind="meta",
+                ok=all(_tool_is_readonly(t) for t in tools),
+                detail="no write tool is registered in read-only mode",
             )
+        )
 
     _ = tool_by_name
     return report
@@ -565,12 +558,12 @@ def main() -> int:
     parser.add_argument(
         "--allow-writes",
         action="store_true",
-        help="Set READ_ONLY=false (guards skipped; not used for data checks)",
+        help="Set MASTODON_READ_ONLY=false (guards skipped; not used for data checks)",
     )
     args = parser.parse_args()
 
-    # Prefer ambient READ_ONLY when not forcing --allow-writes
-    env_ro = os.getenv("READ_ONLY", "true").lower() in ("true", "1", "yes")
+    # Prefer ambient MASTODON_READ_ONLY when not forcing --allow-writes
+    env_ro = os.getenv("MASTODON_READ_ONLY", "true").lower() in ("true", "1", "yes")
     read_only = False if args.allow_writes else env_ro
 
     missing = [
@@ -592,7 +585,7 @@ def main() -> int:
     )
 
     print(f"Mastodon MCP live scenario: {report.instance}")
-    print(f"READ_ONLY={str(read_only).lower()}")
+    print(f"MASTODON_READ_ONLY={str(read_only).lower()}")
     print(f"passed={report.passed} failed={report.failed} skipped={report.skipped}")
     print()
     for r in report.results:

@@ -8,8 +8,9 @@ case "$1" in
         mcprack server create mcp-server-mastodon \
           --label 'Mastodon MCP Server' \
           --transport stdio \
-          --command /usr/bin/mastodon-mcp \
+          --command /usr/bin/mcp-server-mastodon \
           --category debian \
+          --set-env MASTODON_READ_ONLY=true \
           --enabled" || true
     fi
     ;;

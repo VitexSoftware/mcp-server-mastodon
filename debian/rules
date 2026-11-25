@@ -1,6 +1,8 @@
 #!/usr/bin/make -f
 
-export PYBUILD_NAME=mastodon-mcp-server
+export PYBUILD_NAME=mcp-server-mastodon
+# the tests need a running fastmcp stack; they are run by autopkgtest
+export PYBUILD_DISABLE=test
 
 %:
 	dh $@ --with python3 --buildsystem=pybuild
