@@ -651,8 +651,7 @@
               "properties": {
                 "hashtag": {
                   "description": "Hashtag to search (without the # prefix).",
-                  "maxLength": 500,
-                  "minLength": 1,
+                  "pattern": "^\\w{1,200}$",
                   "type": "string"
                 },
                 "limit": {

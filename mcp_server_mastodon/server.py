@@ -28,7 +28,7 @@ from mcp_server_mastodon.security import (
     PublicOnlySession,
     check_token,
     normalize_instance,
-    resolve_media,
+    read_media,
 )
 
 load_dotenv()
@@ -450,7 +450,7 @@ def timeline_public(
 
 @tool("Timeline Hashtag", READ_ONLY_ANNOTATIONS)
 def timeline_hashtag(
-    hashtag: Annotated[str, Field(description='Hashtag to search (without the # prefix).', min_length=1, max_length=500)],
+    hashtag: Annotated[str, Field(description='Hashtag to search (without the # prefix).', pattern=r'^\w{1,200}$')],
     limit: Annotated[int, Field(description='Maximum number of statuses (default 20, max 40).', ge=1, le=40)] = 20,
     local: Annotated[bool, Field(description='Only show statuses from the local instance (default False).')] = False,
 ) -> str:
@@ -1003,9 +1003,9 @@ def media_post(
              Use the returned 'id' in status_post's media_ids parameter.
     """
     validate_write()
-    path = resolve_media(file_path, os.getenv("MASTODON_MEDIA_ROOT"))
+    content, mime_type, file_name = read_media(file_path, os.getenv("MASTODON_MEDIA_ROOT"))
     client = get_client()
-    return fmt(client.media_post(path, description=description))
+    return fmt(client.media_post(content, mime_type=mime_type, file_name=file_name, description=description))
 
 
 # ─── DIRECTORY ───────────────────────────────────────────────────────────────

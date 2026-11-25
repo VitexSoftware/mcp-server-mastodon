@@ -4,11 +4,15 @@ import ipaddress
 import os
 import re
 import socket
+import stat
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Tuple
 from urllib.parse import urlsplit
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.connection import HTTPSConnection
+from urllib3.connectionpool import HTTPSConnectionPool
 
 MEDIA_MAX_BYTES = 100 * 1024 * 1024
 _TOKEN = re.compile(r"^[A-Za-z0-9._~+=-]{8,512}$")
@@ -41,6 +45,13 @@ def check_token(token: str) -> str:
     return token
 
 
+def require_public_address(value: str) -> None:
+    address = ipaddress.ip_address(value.split("%")[0])
+    address = getattr(address, "ipv4_mapped", None) or address
+    if not address.is_global or address.is_multicast:
+        raise ValueError("The Mastodon host resolves to a non-public address")
+
+
 def require_public_host(url: str) -> None:
     """Refuse a URL that does not resolve exclusively to public addresses."""
     parsed = urlsplit(url)
@@ -51,52 +62,135 @@ def require_public_host(url: str) -> None:
     except (OSError, UnicodeError):
         raise ValueError("The Mastodon host name cannot be resolved") from None
     for info in infos:
-        address = ipaddress.ip_address(info[4][0].split("%")[0])
-        address = getattr(address, "ipv4_mapped", None) or address
-        if not address.is_global or address.is_multicast:
-            raise ValueError("The Mastodon host resolves to a non-public address")
+        require_public_address(info[4][0])
+
+
+class _PublicConnection(HTTPSConnection):
+    """Checks the connected peer before TLS, so DNS rebinding does not help."""
+
+    def _new_conn(self):
+        sock = super()._new_conn()
+        try:
+            require_public_address(sock.getpeername()[0])
+        except (OSError, ValueError):
+            sock.close()
+            raise
+        return sock
+
+
+class _PublicPool(HTTPSConnectionPool):
+    ConnectionCls = _PublicConnection
+
+
+class _PublicAdapter(HTTPAdapter):
+    def init_poolmanager(self, *args, **kwargs):
+        super().init_poolmanager(*args, **kwargs)
+        self.poolmanager.pool_classes_by_scheme = {"https": _PublicPool}
 
 
 class PublicOnlySession(requests.Session):
-    """Checks the target of every request, redirects included."""
+    """Session for public https hosts only, redirects included.
+
+    Proxies and netrc from the environment are ignored: with a proxy the
+    connected peer would not be the Mastodon host.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.trust_env = False
+        self.adapters.clear()
+        self.mount("https://", _PublicAdapter())
 
     def send(self, request, **kwargs):
         require_public_host(request.url)
         return super().send(request, **kwargs)
 
 
-def _is_media(head: bytes) -> bool:
-    return (
-        head.startswith((
-            b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a",
-            b"OggS", b"fLaC", b"ID3", b"\x1aE\xdf\xa3",
-            b"\xff\xfb", b"\xff\xf3", b"\xff\xf2", b"\xff\xf1", b"\xff\xf9",
-        ))
-        or (head[:4] == b"RIFF" and head[8:12] in (b"WEBP", b"WAVE", b"AVI "))
-        or head[4:8] == b"ftyp"
-    )
+def _media_type(head: bytes) -> Optional[str]:
+    for magic, mime in (
+        (b"\x89PNG\r\n\x1a\n", "image/png"),
+        (b"\xff\xd8\xff", "image/jpeg"),
+        (b"GIF87a", "image/gif"),
+        (b"GIF89a", "image/gif"),
+        (b"OggS", "audio/ogg"),
+        (b"fLaC", "audio/flac"),
+        (b"ID3", "audio/mpeg"),
+        (b"\x1aE\xdf\xa3", "video/webm"),
+        (b"\xff\xfb", "audio/mpeg"),
+        (b"\xff\xf3", "audio/mpeg"),
+        (b"\xff\xf2", "audio/mpeg"),
+        (b"\xff\xf1", "audio/aac"),
+        (b"\xff\xf9", "audio/aac"),
+    ):
+        if head.startswith(magic):
+            return mime
+    if head[:4] == b"RIFF":
+        return {b"WEBP": "image/webp", b"WAVE": "audio/wav", b"AVI ": "video/x-msvideo"}.get(head[8:12])
+    if head[4:8] == b"ftyp":
+        return {
+            b"heic": "image/heic", b"heix": "image/heic", b"mif1": "image/heif",
+            b"avif": "image/avif", b"M4A ": "audio/mp4", b"qt  ": "video/quicktime",
+        }.get(head[8:12], "video/mp4")
+    return None
 
 
-def resolve_media(file_path: str, root: Optional[str]) -> str:
-    """Return the real path of an uploadable media file under `root`."""
+def read_media(file_path: str, root: Optional[str]) -> Tuple[bytes, str, str]:
+    """Return (content, mime type, file name) of a media file under `root`.
+
+    The path is walked without following symlinks and everything is checked
+    and read on one descriptor, so the file cannot be swapped in between.
+    """
     if not root:
         raise ValueError("Media upload is disabled: MASTODON_MEDIA_ROOT is not set")
-    base = Path(root)
-    if not base.is_absolute():
+    if not os.path.isabs(root):
         raise ValueError("MASTODON_MEDIA_ROOT must be an absolute path")
-    base = base.resolve()
+    base = Path(root).resolve()
     if base == Path(base.anchor) or not base.is_dir():
         raise ValueError("MASTODON_MEDIA_ROOT must be an existing directory other than /")
-    path = (base / file_path).resolve()
-    if not path.is_relative_to(base):
+    relative = Path(file_path)
+    if relative.is_absolute():
+        for prefix in (Path(root), base):
+            if relative.is_relative_to(prefix):
+                relative = relative.relative_to(prefix)
+                break
+        else:
+            raise ValueError("The file is outside MASTODON_MEDIA_ROOT")
+    if not relative.parts or ".." in relative.parts or "\0" in file_path:
         raise ValueError("The file is outside MASTODON_MEDIA_ROOT")
-    if not path.is_file():
-        raise ValueError("The media file does not exist")
-    if path.stat().st_size > MEDIA_MAX_BYTES:
+
+    directory = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    fd = None
+    try:
+        fd = os.open(base.anchor, directory)
+        for part in base.parts[1:] + relative.parts[:-1]:
+            parent, fd = fd, None
+            try:
+                fd = os.open(part, directory, dir_fd=parent)
+            finally:
+                os.close(parent)
+        parent, fd = fd, None
+        try:
+            fd = os.open(relative.parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=parent)
+        finally:
+            os.close(parent)
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError("The media file is not a regular file")
+        if info.st_size > MEDIA_MAX_BYTES:
+            raise ValueError("The media file is too large")
+        with os.fdopen(fd, "rb") as handle:
+            fd = None  # closed by handle
+            content = handle.read(MEDIA_MAX_BYTES + 1)
+    except OSError:
+        raise ValueError("The media file cannot be opened (missing, unreadable or a symlink)") from None
+    finally:
+        if fd is not None:
+            os.close(fd)
+    if len(content) > MEDIA_MAX_BYTES:
         raise ValueError("The media file is too large")
     # The content check matters as much as the root: MASTODON_MEDIA_ROOT can
     # come from a user's own configuration on a shared host.
-    with path.open("rb") as handle:
-        if not _is_media(handle.read(16)):
-            raise ValueError("The file is not a supported image, video or audio file")
-    return str(path)
+    mime = _media_type(content[:16])
+    if mime is None:
+        raise ValueError("The file is not a supported image, video or audio file")
+    return content, mime, relative.name

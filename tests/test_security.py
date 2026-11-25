@@ -18,14 +18,17 @@ def test_media_root(tmp_path):
     outside.write_bytes(PNG)
     (root / "link.png").symlink_to(outside)
     (root / "secret.png").write_text("TOKEN=abcdefgh")
-    assert security.resolve_media(str(good), str(root)) == str(good)
-    assert security.resolve_media("a.png", str(root)) == str(good)
-    for path in (outside, root / "link.png", "../b.png", "secret.png", "missing.png"):
+    assert security.read_media(str(good), str(root)) == (PNG, "image/png", "a.png")
+    assert security.read_media("a.png", str(root))[0] == PNG
+    (tmp_path / "outdir").mkdir()
+    (tmp_path / "outdir" / "c.png").write_bytes(PNG)
+    (root / "dirlink").symlink_to(tmp_path / "outdir")
+    for path in (outside, root / "link.png", "../b.png", "secret.png", "missing.png", "dirlink/c.png", ""):
         with pytest.raises(ValueError):
-            security.resolve_media(str(path), str(root))
+            security.read_media(str(path), str(root))
     for bad_root in (None, "", "/", "relative"):
         with pytest.raises(ValueError):
-            security.resolve_media(str(good), bad_root)
+            security.read_media(str(good), bad_root)
 
 
 def test_instance():
@@ -68,3 +71,44 @@ def test_output_cap(data):
     text = server.fmt(data)
     assert len(text) <= server.MAX_OUTPUT_CHARS
     assert json.loads(text)["truncated"] is True
+
+
+def test_connected_peer_is_checked(monkeypatch):
+    """DNS rebinding: the name passes the check, the connection goes inside."""
+    listener = socket.create_server(("127.0.0.1", 0))
+    monkeypatch.setattr(security, "require_public_host", lambda url: None)
+    try:
+        with pytest.raises(ValueError, match="non-public"):
+            security.PublicOnlySession().get(f"https://127.0.0.1:{listener.getsockname()[1]}/", timeout=5)
+    finally:
+        listener.close()
+
+
+def test_session_ignores_environment_and_plain_http():
+    session = security.PublicOnlySession()
+    assert session.trust_env is False
+    with pytest.raises(Exception):
+        session.get("http://example.org/")
+
+
+@pytest.mark.parametrize("hashtag", ["../accounts", "a/b", "a?x=1", "a#b", "a%2fb", "a.b"])
+def test_hashtag_cannot_change_the_path(monkeypatch, hashtag):
+    monkeypatch.setattr(server, "get_client", lambda: pytest.fail("request sent"))
+    with pytest.raises(Exception, match="pattern"):
+        asyncio.run(server.mcp.call_tool("timeline_hashtag", {"hashtag": hashtag}))
+
+
+def test_media_bytes_reach_the_library(monkeypatch, tmp_path):
+    (tmp_path / "a.png").write_bytes(PNG)
+    seen = {}
+
+    class Client:
+        def media_post(self, media, **kwargs):
+            seen.update(kwargs, media=media)
+            return {}
+
+    monkeypatch.setenv("MASTODON_READ_ONLY", "false")
+    monkeypatch.setenv("MASTODON_MEDIA_ROOT", str(tmp_path))
+    monkeypatch.setattr(server, "get_client", Client)
+    server.media_post("a.png")
+    assert seen["media"] == PNG and seen["mime_type"] == "image/png" and seen["file_name"] == "a.png"
